@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PARTE SESIN - GRUCA - EMAVI</title>
+
+  <!-- Configuración PWA / Instalable en Android y Apple (iOS/iPadOS) -->
+  <meta name="theme-color" content="#0B2D5C" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="PARTE SESIN" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="description" content="Control diario de parte de personal SESIN - GRUCA - EMAVI." />
+
+  <!-- Ícono SVG en línea para pantalla de inicio / pestaña -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%230B2D5C'/%3E%3Ccircle cx='64' cy='64' r='44' fill='none' stroke='%23D4AF37' stroke-width='4'/%3E%3Cpath d='M64 26 L75 56 L104 64 L75 72 L64 102 L53 72 L24 64 L53 56 Z' fill='%2338BDF8'/%3E%3Ccircle cx='64' cy='64' r='10' fill='%23D4AF37'/%3E%3C/svg%3E" />
+
+  <!-- Fuente Inter y Tailwind CSS -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            fac: {
+              dark: '#0B2D5C',
+              mid: '#1B4F8A',
+              light: '#38BDF8',
+              gold: '#D4AF37',
+              bg: '#F1F5F9',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #F1F5F9;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+    /* Animación suave para paneles y tarjetas */
+    .fade-in {
+      animation: fadeIn 0.2s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* Ocultar barra de scroll en navegación horizontal de pestañas */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Toast de notificaciones (reemplazo elegante de alert) -->
+  <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl bg-fac-dark text-white text-sm font-medium shadow-xl border border-fac-gold/40 flex items-center gap-2 transition-all duration-200 max-w-[92vw]">
+    <span id="toast-icon">✅</span>
+    <span id="toast-msg">Acción realizada</span>
+  </div>
+
+  <!-- Modal de confirmación personalizado (sin usar confirm()) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-5 border border-slate-200 fade-in">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-lg font-bold">!</div>
+        <h3 id="confirm-title" class="text-base font-bold text-slate-900">Confirmar acción</h3>
+      </div>
+      <p id="confirm-text" class="text-sm text-slate-600 mb-5 leading-relaxed">¿Deseas continuar?</p>
+      <div class="flex items-center justify-end gap-2">
+        <button id="confirm-cancel" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">Cancelar</button>
+        <button id="confirm-ok" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-fac-dark hover:bg-fac-mid transition">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HEADER FIJO INSTITUCIONAL -->
+  <header class="sticky top-0 z-40 bg-fac-dark text-white shadow-lg border-b-2 border-fac-gold/80">
+    <div class="max-w-5xl mx-auto px-3 sm:px-5 py-3">
+      <!-- Fila superior: Logo + Título + Acciones rápidas -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <!-- Emblema SVG FAC / SESIN -->
+          <div class="w-10 h-10 shrink-0 rounded-xl bg-white/10 border border-fac-gold/60 flex items-center justify-center shadow-inner">
+            <svg viewBox="0 0 64 64" class="w-7 h-7" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="32" cy="32" r="26" stroke="#D4AF37" stroke-width="2.5"/>
+              <path d="M32 10 L38 26 L54 32 L38 38 L32 54 L26 38 L10 32 L26 26 Z" fill="#38BDF8"/>
+              <circle cx="32" cy="32" r="5" fill="#D4AF37"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-sm sm:text-base font-extrabold tracking-tight leading-tight truncate">PARTE SESIN - GRUCA - EMAVI</h1>
+            <p class="text-[11px] sm:text-xs text-sky-200/90 font-medium truncate">Control diario de personal · Fuerza Aeroespacial</p>
+          </div>
+        </div>
+
+        <!-- Botones rápidos de WhatsApp y Excel -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button onclick="copyWhatsAppReport()" title="Copiar Parte para WhatsApp"
+            class="px-2.5 sm:px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs font-bold flex items-center gap-1.5 shadow transition">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <span class="hidden sm:inline">Copiar WhatsApp</span>
+            <span class="sm:hidden">WA</span>
+          </button>
+
+          <button onclick="exportToCSV()" title="Exportar CSV/Excel"
+            class="px-2.5 sm:px-3 py-2 rounded-xl bg-fac-mid hover:bg-sky-700 active:scale-95 text-white text-xs font-bold flex items-center gap-1.5 border border-sky-300/30 shadow transition">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span class="hidden sm:inline">Exportar Excel</span>
+            <span class="sm:hidden">CSV</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Fila inferior: Selector de fecha y estado de guardado -->
+      <div class="mt-2.5 flex items-center justify-between gap-2 bg-white/10 rounded-xl px-3 py-1.5 border border-white/15">
+        <div class="flex items-center gap-2 min-w-0">
+          <label for="date-selector" class="text-[11px] font-semibold uppercase tracking-wider text-amber-300 shrink-0">Fecha:</label>
+          <input id="date-selector" type="date" value="2026-12-26"
+            class="bg-fac-dark/70 text-white text-xs sm:text-sm font-semibold rounded-lg px-2.5 py-1 border border-white/25 focus:outline-none focus:ring-2 focus:ring-fac-gold" />
+        </div>
+        <div class="flex items-center gap-1.5 text-[11px] text-sky-100 shrink-0">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>
+          <span id="save-status">Guardado local</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-5 py-3 sm:py-4 pb-24">
+
+    <!-- PANEL KPI EN VIVO -->
+    <section class="grid grid-cols-2 sm:grid-cols-5 gap-2 sm:gap-3 mb-3 sm:mb-4">
+      <!-- Total Efectivo -->
+      <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200/80 flex flex-col justify-between">
+        <span class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Total Efectivo</span>
+        <div class="flex items-baseline justify-between mt-1">
+          <span id="kpi-total" class="text-2xl font-extrabold text-fac-dark">29</span>
+          <span class="text-[11px] font-medium text-slate-400">22 + 7</span>
+        </div>
+      </div>
+
+      <!-- Presentes (Sí) -->
+      <div class="bg-white rounded-2xl p-3 shadow-sm border border-emerald-200 flex flex-col justify-between">
+        <span class="text-[11px] font-semibold uppercase tracking-wide text-emerald-700">Presentes (Sí)</span>
+        <div class="flex items-baseline justify-between mt-1">
+          <span id="kpi-si" class="text-2xl font-extrabold text-emerald-600">29</span>
+          <span id="kpi-si-pct" class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded-md">100%</span>
+        </div>
+      </div>
+
+      <!-- Novedades (No) -->
+      <div class="bg-white rounded-2xl p-3 shadow-sm border border-rose-200 flex flex-col justify-between">
+        <span class="text-[11px] font-semibold uppercase tracking-wide text-rose-700">Novedades (No)</span>
+        <div class="flex items-baseline justify-between mt-1">
+          <span id="kpi-no" class="text-2xl font-extrabold text-rose-600">0</span>
+          <span id="kpi-no-pct" class="text-[11px] font-bold text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded-md">0%</span>
+        </div>
+      </div>
+
+      <!-- Suboficiales (Sí/No) -->
+      <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200/80 flex flex-col justify-between">
+        <span class="text-[11px] font-semibold uppercase tracking-wide text-fac-mid">Suboficiales</span>
+        <div class="flex items-baseline gap-1 mt-1">
+          <span id="kpi-sub-si" class="text-xl font-extrabold text-emerald-600">22</span>
+          <span class="text-slate-300 font-bold">/</span>
+          <span id="kpi-sub-no" class="text-xl font-extrabold text-rose-600">0</span>
+          <span class="text-[10px] text-slate-400 ml-auto">Sí / No</span>
+        </div>
+      </div>
+
+      <!-- Civiles (Sí/No) -->
+      <div class="col-span-2 sm:col-span-1 bg-white rounded-2xl p-3 shadow-sm border border-slate-200/80 flex flex-col justify-between">
+        <span class="text-[11px] font-semibold uppercase tracking-wide text-fac-mid">Personal Civil</span>
+        <div class="flex items-baseline gap-1 mt-1">
+          <span id="kpi-civ-si" class="text-xl font-extrabold text-emerald-600">7</span>
+          <span class="text-slate-300 font-bold">/</span>
+          <span id="kpi-civ-no" class="text-xl font-extrabold text-rose-600">0</span>
+          <span class="text-[10px] text-slate-400 ml-auto">Sí / No</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- NAVEGACIÓN POR PESTAÑAS (TABS) -->
+    <nav class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 mb-3">
+      <button data-tab="suboficiales" class="tab-btn shrink-0 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition shadow-sm bg-fac-dark text-white">
+        Suboficiales (22)
+      </button>
+      <button data-tab="civiles" class="tab-btn shrink-0 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">
+        Personal Civil (7)
+      </button>
+      <button data-tab="resumen" class="tab-btn shrink-0 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">
+        Resumen y Reportes
+      </button>
+      <button data-tab="ayuda" class="tab-btn shrink-0 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">
+        Instalar / Ayuda
+      </button>
+    </nav>
+
+    <!-- BARRA DE BÚSQUEDA Y FILTROS (Visible en pestañas de personal) -->
+    <section id="controls-bar" class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200/80 mb-3 flex flex-col sm:flex-row sm:items-center gap-2.5">
+      <div class="relative flex-1">
+        <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input id="search-input" type="text" placeholder="Buscar por nombre, grado o número..."
+          class="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-fac-mid/40 focus:border-fac-mid" />
+      </div>
+
+      <div class="flex items-center justify-between sm:justify-end gap-2 flex-wrap">
+        <div class="inline-flex bg-slate-100 p-1 rounded-xl">
+          <button data-filter="all" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-fac-dark shadow-xs transition">Todos</button>
+          <button data-filter="SI" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 transition">Presentes</button>
+          <button data-filter="NO" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 transition">Novedades</button>
+        </div>
+
+        <button onclick="confirmMarkAllYes()" class="px-3 py-2 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 active:scale-95 transition">
+          ✓ Marcar todos SÍ
+        </button>
+      </div>
+    </section>
+
+    <!-- VISTA: SUBOFICIALES -->
+    <section id="tab-suboficiales" class="space-y-2.5 fade-in"></section>
+
+    <!-- VISTA: PERSONAL CIVIL -->
+    <section id="tab-civiles" class="space-y-2.5 hidden fade-in"></section>
+
+    <!-- VISTA: RESUMEN Y REPORTES -->
+    <section id="tab-resumen" class="hidden space-y-4 fade-in">
+      <!-- Acciones principales -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-extrabold text-fac-dark">Acciones del Parte Diario</h2>
+          <p id="summary-date-label" class="text-xs text-slate-500 mt-0.5">Fecha seleccionada: 2026-12-26</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="copyWhatsAppReport()" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold shadow transition">
+            Copiar Parte para WhatsApp
+          </button>
+          <button onclick="exportToCSV()" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-fac-dark hover:bg-fac-mid text-white text-xs sm:text-sm font-bold shadow transition">
+            Exportar Excel (.csv)
+          </button>
+          <button onclick="confirmResetDay()" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs sm:text-sm font-bold transition">
+            Limpiar / Reiniciar día
+          </button>
+        </div>
+      </div>
+
+      <!-- Tablas de conteo automático por categoría -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-extrabold text-fac-dark">Resumen Suboficiales (22)</h3>
+            <span id="sum-sub-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">0 novedades</span>
+          </div>
+          <div id="sub-category-table" class="divide-y divide-slate-100 text-sm"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-extrabold text-fac-dark">Resumen Personal Civil (7)</h3>
+            <span id="sum-civ-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">0 novedades</span>
+          </div>
+          <div id="civ-category-table" class="divide-y divide-slate-100 text-sm"></div>
+        </div>
+      </div>
+
+      <!-- Lista detallada solo de novedades del día -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-extrabold text-fac-dark">Lista de Novedades del Día</h3>
+          <span id="novedades-count-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">0</span>
+        </div>
+        <div id="novedades-list" class="space-y-2"></div>
+      </div>
+
+      <!-- Vista previa del texto para WhatsApp -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-sm font-extrabold text-fac-dark">Vista Previa Texto WhatsApp</h3>
+          <button onclick="copyWhatsAppReport()" class="text-xs font-bold text-fac-mid hover:underline">Copiar texto</button>
+        </div>
+        <pre id="whatsapp-preview" class="text-xs bg-slate-50 border border-slate-200 rounded-xl p-3 whitespace-pre-wrap font-mono text-slate-700 max-h-72 overflow-y-auto"></pre>
+      </div>
+    </section>
+
+    <!-- VISTA: INSTALAR / AYUDA -->
+    <section id="tab-ayuda" class="hidden space-y-4 fade-in">
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+        <h2 class="text-base font-extrabold text-fac-dark mb-1">Instalar como App en tu celular</h2>
+        <p class="text-xs sm:text-sm text-slate-600 mb-4">
+          Esta aplicación funciona como una <strong>PWA (Aplicación Web Progresiva)</strong>. No necesitas tiendas de aplicaciones; puedes instalarla directamente en la pantalla de inicio y usarla a pantalla completa.
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Android -->
+          <div class="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4">
+            <div class="flex items-center gap-2 mb-3">
+              <div class="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-sm">A</div>
+              <h3 class="text-sm font-extrabold text-emerald-900">Android (Google Chrome)</h3>
+            </div>
+            <ol class="space-y-2 text-xs sm:text-sm text-slate-700 list-decimal list-inside leading-relaxed">
+              <li>Abre el enlace de esta página en <strong>Google Chrome</strong>.</li>
+              <li>Toca el botón de menú <strong>(⋮)</strong> en la esquina superior derecha.</li>
+              <li>Selecciona <strong>"Instalar aplicación"</strong> o <strong>"Agregar a la pantalla principal"</strong>.</li>
+              <li>Confirma tocando <strong>"Instalar"</strong> o <strong>"Agregar"</strong>.</li>
+              <li>¡Listo! El ícono <strong>PARTE SESIN</strong> aparecerá junto a tus demás apps.</li>
+            </ol>
+          </div>
+
+          <!-- Apple iOS -->
+          <div class="rounded-2xl border border-sky-200 bg-sky-50/50 p-4">
+            <div class="flex items-center gap-2 mb-3">
+              <div class="w-8 h-8 rounded-xl bg-fac-dark text-white flex items-center justify-center font-bold text-sm">iOS</div>
+              <h3 class="text-sm font-extrabold text-fac-dark">Apple iPhone / iPad (Safari)</h3>
+            </div>
+            <ol class="space-y-2 text-xs sm:text-sm text-slate-700 list-decimal list-inside leading-relaxed">
+              <li>Abre el enlace de esta página en <strong>Safari</strong> (obligatorio en iOS).</li>
+              <li>Toca el botón <strong>Compartir</strong> (cuadro con flecha hacia arriba <strong>↑</strong>).</li>
+              <li>Desliza hacia abajo y toca <strong>"Agregar a inicio"</strong>.</li>
+              <li>Verifica el nombre <strong>PARTE SESIN</strong> y toca <strong>"Agregar"</strong>.</li>
+              <li>¡Listo! Se abrirá como app independiente a pantalla completa.</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+        <h3 class="text-sm font-extrabold text-fac-dark mb-2">Guardado automático y respaldo</h3>
+        <ul class="space-y-1.5 text-xs sm:text-sm text-slate-600 list-disc list-inside leading-relaxed">
+          <li><strong>Guardado por fecha:</strong> Cada cambio se almacena automáticamente en la memoria del dispositivo indexado por la fecha seleccionada. Puedes cambiar de día para consultar o editar partes anteriores.</li>
+          <li><strong>Exportación a Excel:</strong> Usa el botón <em>Exportar Excel (.csv)</em> para descargar un archivo compatible con Microsoft Excel (codificado en UTF-8 con BOM y separado por punto y coma).</li>
+          <li><strong>Reporte rápido:</strong> Usa <em>Copiar WhatsApp</em> para obtener el texto formateado listo para enviar al grupo oficial.</li>
+        </ul>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Barra inferior fija de navegación rápida en móvil -->
+  <footer class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 sm:hidden">
+    <div class="grid grid-cols-4 gap-1 px-2 py-1.5">
+      <button data-tab="suboficiales" class="mobile-nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-fac-dark font-bold">
+        <span class="text-base leading-none">👮</span>
+        <span class="text-[10px] mt-1">Subof.</span>
+      </button>
+      <button data-tab="civiles" class="mobile-nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-slate-500 font-medium">
+        <span class="text-base leading-none">🧑‍💼</span>
+        <span class="text-[10px] mt-1">Civiles</span>
+      </button>
+      <button data-tab="resumen" class="mobile-nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-slate-500 font-medium">
+        <span class="text-base leading-none">📊</span>
+        <span class="text-[10px] mt-1">Resumen</span>
+      </button>
+      <button data-tab="ayuda" class="mobile-nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-slate-500 font-medium">
+        <span class="text-base leading-none">📲</span>
+        <span class="text-[10px] mt-1">Instalar</span>
+      </button>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. DATOS MAESTROS EXACTOS DEL EXCEL "PARTE DICIEMBRE SESIN.xlsx"
+    // =========================================================================
+    const SUBOFICIALES_DATA = [
+      { id: 'S01', num: 1, name: 'T1. ESPINOSA GUERRERO ADRIANA PAOLA' },
+      { id: 'S02', num: 2, name: 'T1. CESPEDES TORRES EDWIN ALBERTO' },
+      { id: 'S03', num: 3, name: 'T1. VACA SANCHEZ JAIRO NELSON' },
+      { id: 'S04', num: 4, name: 'T1. SIERRA BOCANEGRA CARLOS ALBERTO' },
+      { id: 'S05', num: 5, name: 'T1. JARAMILLO RAMIREZ YOHANNY ALEXANDER' },
+      { id: 'S06', num: 6, name: 'T1. MOSQUERA RODRIGUEZ JHON ALEXANDER' },
+      { id: 'S07', num: 7, name: 'T1. RIOS RIVERA ERICSON JAVIER' },
+      { id: 'S08', num: 8, name: 'T1. ÁLVAREZ BAYONA WILFRAN EDUARDO' },
+      { id: 'S09', num: 9, name: 'T1. SANCHEZ RODAS JHON ELKIN' },
+      { id: 'S10', num: 10, name: 'T1. AZCUNTAR GONZALEZ WILLIAM ERNESTO' },
+      { id: 'S11', num: 11, name: 'T1. GIRALDO CLAVIJO HERMAN AUGUSTO' },
+      { id: 'S12', num: 12, name: 'T1. MENDIETA RODRIGUEZ JHON FABIAN' },
+      { id: 'S13', num: 13, name: 'T1. GUERRERO ESPINOSA CRHISTIAN MAURICIO' },
+      { id: 'S14', num: 14, name: 'T1. QUICENO ARISTIZABAL JULIAN ANDRES' },
+      { id: 'S15', num: 15, name: 'T1. MUÑOZ GIRON DIDIER GEOVANI' },
+      { id: 'S16', num: 16, name: 'T2. ORTIZ CASTAÑO MAURICIO' },
+      { id: 'S17', num: 17, name: 'T2. AMADO POSADA CRISTHIAN DANILO' },
+      { id: 'S18', num: 18, name: 'T2. MIRANDA MURILLO LUIS ALBERTO' },
+      { id: 'S19', num: 19, name: 'T2. VILLANUEVA URREA DIEGO ALEJANDRO' },
+      { id: 'S20', num: 20, name: 'T2. CALLEJAS LAMPREA ANGIE ALEJANDRA' },
+      { id: 'S21', num: 21, name: 'T3. GIRALDO CLAVIJO JUAN SEBASTIAN' },
+      { id: 'S22', num: 22, name: 'T4. FLOREZ RUIZ NICOLAS MAURICIO' }
+    ];
+
+    const CIVILES_DATA = [
+      { id: 'C01', num: 1, name: 'TA15. POTES LEDESMA ORLANDO' },
+      { id: 'C02', num: 2, name: 'TA15. QUIÑONEZ GARCIA CHARLY' },
+      { id: 'C03', num: 3, name: 'TA15. BETANCOURT CASTAÑEDA ORLANDO' },
+      { id: 'C04', num: 4, name: 'TA15. BAZANTE ROSERO WILSON ANDRES' },
+      { id: 'C05', num: 5, name: 'TA17. CEBALLOS GOMEZ RONALD FABIAN' },
+      { id: 'C06', num: 6, name: 'TA15. JARAMILLO RAMIREZ JOHANN SEBASTIÁN' },
+      { id: 'C07', num: 7, name: 'TA15. POVEDA PALACIO EDGAR ALEJANDRO' }
+    ];
+
+    const SUB_CATEGORIES = [
+      'Vacaciones',
+      'Servicio',
+      'Excusado',
+      'Compensa',
+      'Permiso',
+      'Comision',
+      'Curso de ascenso',
+      'Directiva de familia',
+      'Casino',
+      'Turno',
+      'OTROS CARGOS'
+    ];
+
+    const CIV_CATEGORIES = [
+      'Vacaciones',
+      'Excusado',
+      'Compensa',
+      'Permiso',
+      'Turno',
+      'OTROS'
+    ];
+
+    const STORAGE_PREFIX = 'parte_sesin_emavi_';
+
+    // =========================================================================
+    // 2. ESTADO DE LA APLICACIÓN
+    // =========================================================================
+    let currentDate = '2026-12-26';
+    let currentTab = 'suboficiales';
+    let currentFilter = 'all'; // 'all' | 'SI' | 'NO'
+    let searchQuery = '';
+    let dayState = {};
+    let confirmCallback = null;
+
+    // Crea el estado inicial (todos presentes) para la fecha actual
+    function createEmptyDayState() {
+      const state = { suboficiales: {}, civiles: {} };
+      SUBOFICIALES_DATA.forEach(p => {
+        state.suboficiales[p.id] = {
+          status: 'SI',
+          category: '',
+          obs: '',
+          tipoFecha: ''
+        };
+      });
+      CIVILES_DATA.forEach(p => {
+        state.civiles[p.id] = {
+          status: 'SI',
+          category: '',
+          obs: '',
+          horaInicial: '',
+          horaFinal: '',
+          compensaOtroDia: ''
+        };
+      });
+      return state;
+    }
+
+    // Carga desde localStorage por fecha
+    function loadDayState(dateStr) {
+      try {
+        const raw = localStorage.getItem(STORAGE_PREFIX + dateStr);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const base = createEmptyDayState();
+          // Mezcla segura para garantizar que existan todos los IDs
+          Object.keys(base.suboficiales).forEach(id => {
+            if (parsed.suboficiales && parsed.suboficiales[id]) {
+              base.suboficiales[id] = { ...base.suboficiales[id], ...parsed.suboficiales[id] };
+            }
+          });
+          Object.keys(base.civiles).forEach(id => {
+            if (parsed.civiles && parsed.civiles[id]) {
+              base.civiles[id] = { ...base.civiles[id], ...parsed.civiles[id] };
+            }
+          });
+          return base;
+        }
+      } catch (e) {
+        console.error('Error leyendo localStorage:', e);
+      }
+      return createEmptyDayState();
+    }
+
+    // Guarda en localStorage
+    function saveDayState() {
+      try {
+        localStorage.setItem(STORAGE_PREFIX + currentDate, JSON.stringify(dayState));
+        const statusEl = document.getElementById('save-status');
+        if (statusEl) {
+          const now = new Date();
+          const hh = String(now.getHours()).padStart(2, '0');
+          const mm = String(now.getMinutes()).padStart(2, '0');
+          statusEl.textContent = `Guardado ${hh}:${mm}`;
+        }
+      } catch (e) {
+        console.error('Error guardando en localStorage:', e);
+        showToast('No se pudo guardar en el dispositivo', '⚠️');
+      }
+    }
+
+    // =========================================================================
+    // 3. UTILIDADES DE INTERFAZ (TOAST, MODAL, ESCAPE HTML)
+    // =========================================================================
+    function escapeHtml(text) {
+      if (!text) return '';
+      return String(text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    let toastTimer = null;
+    function showToast(msg, icon = '✅') {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      document.getElementById('toast-icon').textContent = icon;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2600);
+    }
+
+    function openConfirm(title, text, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-text').textContent = text;
+      confirmCallback = onConfirm;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+
+    function closeConfirm() {
+      document.getElementById('confirm-modal').classList.add('hidden');
+      confirmCallback = null;
+    }
+
+    // =========================================================================
+    // 4. RENDERIZADO DE TARJETAS Y VISTAS
+    // =========================================================================
+    function splitGradeName(fullName) {
+      const dotIdx = fullName.indexOf('. ');
+      if (dotIdx === -1) return { grade: '', rest: fullName };
+      return { grade: fullName.slice(0, dotIdx + 1), rest: fullName.slice(dotIdx + 2) };
+    }
+
+    function matchesSearchAndFilter(person, record) {
+      if (currentFilter !== 'all' && record.status !== currentFilter) return false;
+      if (searchQuery.trim() !== '') {
+        const q = searchQuery.trim().toLowerCase();
+        const hay = `${person.num} ${person.name} ${record.category || ''} ${record.obs || ''}`.toLowerCase();
+        return hay.includes(q);
+      }
+      return true;
+    }
+
+    function renderSuboficiales() {
+      const container = document.getElementById('tab-suboficiales');
+      const filtered = SUBOFICIALES_DATA.filter(p => matchesSearchAndFilter(p, dayState.suboficiales[p.id]));
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-sm text-slate-500 border border-slate-200">No se encontraron suboficiales con el filtro actual.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(p => {
+        const rec = dayState.suboficiales[p.id];
+        const isSi = rec.status === 'SI';
+        const { grade, rest } = splitGradeName(p.name);
+
+        const optionsHtml = SUB_CATEGORIES.map(cat =>
+          `<option value="${escapeHtml(cat)}" ${rec.category === cat ? 'selected' : ''}>${escapeHtml(cat)}</option>`
+        ).join('');
+
+        return `
+          <article class="bg-white rounded-2xl p-3.5 shadow-sm border ${isSi ? 'border-slate-200/90' : 'border-rose-300 ring-1 ring-rose-100'} transition">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <!-- Info de la persona -->
+              <div class="flex items-start gap-2.5 min-w-0">
+                <span class="w-7 h-7 shrink-0 rounded-lg ${isSi ? 'bg-fac-dark text-white' : 'bg-rose-600 text-white'} text-xs font-extrabold flex items-center justify-center mt-0.5">${p.num}</span>
+                <div class="min-w-0">
+                  <div class="flex items-center flex-wrap gap-1.5">
+                    <span class="text-[11px] font-extrabold px-1.5 py-0.5 rounded bg-sky-100 text-fac-dark">${escapeHtml(grade)}</span>
+                    <span class="text-sm font-bold text-slate-900 leading-snug">${escapeHtml(rest)}</span>
+                  </div>
+                  ${!isSi && rec.category ? `<span class="inline-block mt-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">${escapeHtml(rec.category)}</span>` : ''}
+                </div>
+              </div>
+
+              <!-- Botones grandes táctiles SÍ / NO -->
+              <div class="grid grid-cols-2 gap-2 sm:w-44 shrink-0">
+                <button onclick="setStatus('suboficiales', '${p.id}', 'SI')"
+                  class="py-2.5 rounded-xl text-sm font-extrabold transition active:scale-95 ${isSi ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 text-slate-500 hover:bg-emerald-50 hover:text-emerald-700'}">
+                  SÍ
+                </button>
+                <button onclick="setStatus('suboficiales', '${p.id}', 'NO')"
+                  class="py-2.5 rounded-xl text-sm font-extrabold transition active:scale-95 ${!isSi ? 'bg-rose-600 text-white shadow-sm' : 'bg-slate-100 text-slate-500 hover:bg-rose-50 hover:text-rose-700'}">
+                  NO
+                </button>
+              </div>
+            </div>
+
+            <!-- Campos dinámicos según estado -->
+            ${isSi ? `
+              <div class="mt-2.5 pt-2.5 border-t border-slate-100">
+                <input type="text" value="${escapeHtml(rec.obs)}"
+                  oninput="updateField('suboficiales', '${p.id}', 'obs', this.value)"
+                  placeholder="Observación opcional (ej. Junta médica, Protocolo)..."
+                  class="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-fac-mid/30 focus:border-fac-mid" />
+              </div>
+            ` : `
+              <div class="mt-3 pt-3 border-t border-rose-100 grid grid-cols-1 sm:grid-cols-3 gap-2.5 fade-in">
+                <div>
+                  <label class="block text-[11px] font-bold text-rose-700 mb-1">Categoría de novedad *</label>
+                  <select onchange="updateField('suboficiales', '${p.id}', 'category', this.value, true)"
+                    class="w-full px-3 py-2 text-xs font-semibold bg-rose-50/50 border border-rose-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-300">
+                    <option value="">-- Seleccionar --</option>
+                    ${optionsHtml}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Observación</label>
+                  <input type="text" value="${escapeHtml(rec.obs)}"
+                    oninput="updateField('suboficiales', '${p.id}', 'obs', this.value)"
+                    placeholder="Detalle de la novedad..."
+                    class="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-fac-mid/30" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">TIPO I/O FECHA</label>
+                  <input type="text" value="${escapeHtml(rec.tipoFecha)}"
+                    oninput="updateField('suboficiales', '${p.id}', 'tipoFecha', this.value)"
+                    placeholder="Ej. FAC-S-2026-..., CAO, fechas"
+                    class="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-fac-mid/30" />
+                </div>
+              </div>
+            `}
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderCiviles() {
+      const container = document.getElementById('tab-civiles');
+      const filtered = CIVILES_DATA.filter(p => matchesSearchAndFilter(p, dayState.civiles[p.id]));
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-sm text-slate-500 border border-slate-200">No se encontró personal civil con el filtro actual.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(p => {
+        const rec = dayState.civiles[p.id];
+        const isSi = rec.status === 'SI';
+        const { grade, rest } = splitGradeName(p.name);
+
+        const optionsHtml = CIV_CATEGORIES.map(cat =>
+          `<option value="${escapeHtml(cat)}" ${rec.category === cat ? 'selected' : ''}>${escapeHtml(cat)}</option>`
+        ).join('');
+
+        return `
+          <article class="bg-white rounded-2xl p-3.5 shadow-sm border ${isSi ? 'border-slate-200/90' : 'border-rose-300 ring-1 ring-rose-100'} transition">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex items-start gap-2.5 min-w-0">
+                <span class="w-7 h-7 shrink-0 rounded-lg ${isSi ? 'bg-fac-mid text-white' : 'bg-rose-600 text-white'} text-xs font-extrabold flex items-center justify-center mt-0.5">${p.num}</span>
+                <div class="min-w-0">
+                  <div class="flex items-center flex-wrap gap-1.5">
+                    <span class="text-[11px] font-extrabold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900">${escapeHtml(grade)}</span>
+                    <span class="text-sm font-bold text-slate-900 leading-snug">${escapeHtml(rest)}</span>
+                  </div>
+                  ${!isSi && rec.category ? `<span class="inline-block mt-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">${escapeHtml(rec.category)}</span>` : ''}
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2 sm:w-44 shrink-0">
+                <button onclick="setStatus('civiles', '${p.id}', 'SI')"
+                  class="py-2.5 rounded-xl text-sm font-extrabold transition active:scale-95 ${isSi ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 text-slate-500 hover:bg-emerald-50 hover:text-emerald-700'}">
+                  SÍ
+                </button>
+                <button onclick="setStatus('civiles', '${p.id}', 'NO')"
+                  class="py-2.5 rounded-xl text-sm font-extrabold transition active:scale-95 ${!isSi ? 'bg-rose-600 text-white shadow-sm' : 'bg-slate-100 text-slate-500 hover:bg-rose-50 hover:text-rose-700'}">
+                  NO
+                </button>
+              </div>
+            </div>
+
+            ${isSi ? `
+              <div class="mt-2.5 pt-2.5 border-t border-slate-100">
+                <input type="text" value="${escapeHtml(rec.obs)}"
+                  oninput="updateField('civiles', '${p.id}', 'obs', this.value)"
+                  placeholder="Observación opcional..."
+                  class="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-fac-mid/30 focus:border-fac-mid" />
+              </div>
+            ` : `
+              <div class="mt-3 pt-3 border-t border-rose-100 grid grid-cols-1 sm:grid-cols-2 gap-2.5 fade-in">
+                <div>
+                  <label class="block text-[11px] font-bold text-rose-700 mb-1">Categoría de novedad *</label>
+                  <select onchange="updateField('civiles', '${p.id}', 'category', this.value, true)"
+                    class="w-full px-3 py-2 text-xs font-semibold bg-rose-50/50 border border-rose-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-300">
+                    <option value="">-- Seleccionar --</option>
+                    ${optionsHtml}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Observación</label>
+                  <input type="text" value="${escapeHtml(rec.obs)}"
+                    oninput="updateField('civiles', '${p.id}', 'obs', this.value)"
+                    placeholder="Detalle de la novedad..."
+                    class="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-fac-mid/30" />
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">HORA INICIAL</label>
+                    <input type="time" value="${escapeHtml(rec.horaInicial)}"
+                      oninput="updateField('civiles', '${p.id}', 'horaInicial', this.value)"
+                      class="w-full px-2.5 py-2 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-fac-mid/30" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">HORA FINAL</label>
+                    <input type="time" value="${escapeHtml(rec.horaFinal)}"
+                      oninput="updateField('civiles', '${p.id}', 'horaFinal', this.value)"
+                      class="w-full px-2.5 py-2 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-fac-mid/30" />
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">COMPENSA OTRO DÍA</label>
+                  <input type="text" value="${escapeHtml(rec.compensaOtroDia)}"
+                    oninput="updateField('civiles', '${p.id}', 'compensaOtroDia', this.value)"
+                    placeholder="Ej. Sábado / Fecha..."
+                    class="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-fac-mid/30" />
+                </div>
+              </div>
+            `}
+          </article>
+        `;
+      }).join('');
+    }
+
+    function computeStats() {
+      let subSi = 0, subNo = 0;
+      const subCounts = {};
+      SUB_CATEGORIES.forEach(c => subCounts[c] = 0);
+      subCounts['Sin clasificar'] = 0;
+
+      SUBOFICIALES_DATA.forEach(p => {
+        const rec = dayState.suboficiales[p.id];
+        if (rec.status === 'SI') {
+          subSi++;
+        } else {
+          subNo++;
+          const key = rec.category && subCounts.hasOwnProperty(rec.category) ? rec.category : 'Sin clasificar';
+          subCounts[key]++;
+        }
+      });
+
+      let civSi = 0, civNo = 0;
+      const civCounts = {};
+      CIV_CATEGORIES.forEach(c => civCounts[c] = 0);
+      civCounts['Sin clasificar'] = 0;
+
+      CIVILES_DATA.forEach(p => {
+        const rec = dayState.civiles[p.id];
+        if (rec.status === 'SI') {
+          civSi++;
+        } else {
+          civNo++;
+          const key = rec.category && civCounts.hasOwnProperty(rec.category) ? rec.category : 'Sin clasificar';
+          civCounts[key]++;
+        }
+      });
+
+      const total = SUBOFICIALES_DATA.length + CIVILES_DATA.length;
+      const si = subSi + civSi;
+      const no = subNo + civNo;
+      return { total, si, no, subSi, subNo, civSi, civNo, subCounts, civCounts };
+    }
+
+    function updateKPIs() {
+      const s = computeStats();
+      document.getElementById('kpi-total').textContent = s.total;
+      document.getElementById('kpi-si').textContent = s.si;
+      document.getElementById('kpi-no').textContent = s.no;
+      document.getElementById('kpi-si-pct').textContent = `${Math.round((s.si / s.total) * 100)}%`;
+      document.getElementById('kpi-no-pct').textContent = `${Math.round((s.no / s.total) * 100)}%`;
+      document.getElementById('kpi-sub-si').textContent = s.subSi;
+      document.getElementById('kpi-sub-no').textContent = s.subNo;
+      document.getElementById('kpi-civ-si').textContent = s.civSi;
+      document.getElementById('kpi-civ-no').textContent = s.civNo;
+    }
+
+    function renderResumen() {
+      const s = computeStats();
+      document.getElementById('summary-date-label').textContent = `Fecha seleccionada: ${currentDate}`;
+      document.getElementById('sum-sub-badge').textContent = `${s.subNo} novedad${s.subNo === 1 ? '' : 'es'}`;
+      document.getElementById('sum-civ-badge').textContent = `${s.civNo} novedad${s.civNo === 1 ? '' : 'es'}`;
+      document.getElementById('novedades-count-badge').textContent = s.no;
+
+      // Tabla Suboficiales
+      const subRows = [...SUB_CATEGORIES, ...(s.subCounts['Sin clasificar'] > 0 ? ['Sin clasificar'] : [])];
+      document.getElementById('sub-category-table').innerHTML = subRows.map(cat => {
+        const count = s.subCounts[cat] || 0;
+        return `
+          <div class="py-2 flex items-center justify-between">
+            <span class="text-xs sm:text-sm ${count > 0 ? 'font-bold text-slate-900' : 'text-slate-500'}">${escapeHtml(cat)}</span>
+            <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full ${count > 0 ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-400'}">${count}</span>
+          </div>
+        `;
+      }).join('');
+
+      // Tabla Civiles
+      const civRows = [...CIV_CATEGORIES, ...(s.civCounts['Sin clasificar'] > 0 ? ['Sin clasificar'] : [])];
+      document.getElementById('civ-category-table').innerHTML = civRows.map(cat => {
+        const count = s.civCounts[cat] || 0;
+        return `
+          <div class="py-2 flex items-center justify-between">
+            <span class="text-xs sm:text-sm ${count > 0 ? 'font-bold text-slate-900' : 'text-slate-500'}">${escapeHtml(cat)}</span>
+            <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full ${count > 0 ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-400'}">${count}</span>
+          </div>
+        `;
+      }).join('');
+
+      // Lista de novedades
+      const novedades = [];
+      SUBOFICIALES_DATA.forEach(p => {
+        const r = dayState.suboficiales[p.id];
+        if (r.status === 'NO') novedades.push({ group: 'SUBOFICIAL', name: p.name, ...r });
+      });
+      CIVILES_DATA.forEach(p => {
+        const r = dayState.civiles[p.id];
+        if (r.status === 'NO') novedades.push({ group: 'CIVIL', name: p.name, ...r });
+      });
+
+      const novListEl = document.getElementById('novedades-list');
+      if (novedades.length === 0) {
+        novListEl.innerHTML = `<div class="rounded-xl bg-emerald-50 border border-emerald-200 p-4 text-center text-sm font-semibold text-emerald-800">Sin novedades. Todo el personal (29) se encuentra presente.</div>`;
+      } else {
+        novListEl.innerHTML = novedades.map(item => `
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 flex flex-col gap-1">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="text-xs sm:text-sm font-bold text-slate-900">${escapeHtml(item.name)}</span>
+              <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">${escapeHtml(item.category || 'Sin clasificar')}</span>
+            </div>
+            <div class="text-xs text-slate-600 flex flex-wrap gap-x-3 gap-y-0.5">
+              <span><strong>Grupo:</strong> ${item.group}</span>
+              ${item.obs ? `<span><strong>Obs:</strong> ${escapeHtml(item.obs)}</span>` : ''}
+              ${item.tipoFecha ? `<span><strong>Tipo/Fecha:</strong> ${escapeHtml(item.tipoFecha)}</span>` : ''}
+              ${item.horaInicial || item.horaFinal ? `<span><strong>Horario:</strong> ${escapeHtml(item.horaInicial || '--:--')} a ${escapeHtml(item.horaFinal || '--:--')}</span>` : ''}
+              ${item.compensaOtroDia ? `<span><strong>Compensa:</strong> ${escapeHtml(item.compensaOtroDia)}</span>` : ''}
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // Vista previa WhatsApp
+      document.getElementById('whatsapp-preview').textContent = buildWhatsAppText();
+    }
+
+    function renderAll() {
+      updateKPIs();
+      renderSuboficiales();
+      renderCiviles();
+      renderResumen();
+    }
+
+    // =========================================================================
+    // 5. ACCIONES DE USUARIO
+    // =========================================================================
+    window.setStatus = function(group, id, status) {
+      dayState[group][id].status = status;
+      if (status === 'SI') {
+        dayState[group][id].category = '';
+      }
+      saveDayState();
+      renderAll();
+    };
+
+    window.updateField = function(group, id, field, value, reRender = false) {
+      dayState[group][id][field] = value;
+      saveDayState();
+      if (reRender) {
+        renderAll();
+      } else {
+        updateKPIs();
+        renderResumen();
+      }
+    };
+
+    window.confirmMarkAllYes = function() {
+      const targetName = currentTab === 'civiles' ? 'Personal Civil (7)' : 'Suboficiales (22)';
+      openConfirm(
+        'Marcar todos SÍ',
+        `¿Deseas marcar como PRESENTES (SÍ) a todos los integrantes de ${targetName}?`,
+        () => {
+          if (currentTab === 'civiles') {
+            CIVILES_DATA.forEach(p => {
+              dayState.civiles[p.id].status = 'SI';
+              dayState.civiles[p.id].category = '';
+            });
+          } else {
+            SUBOFICIALES_DATA.forEach(p => {
+              dayState.suboficiales[p.id].status = 'SI';
+              dayState.suboficiales[p.id].category = '';
+            });
+          }
+          saveDayState();
+          renderAll();
+          showToast(`Todos marcados como SÍ en ${targetName}`);
+        }
+      );
+    };
+
+    window.confirmResetDay = function() {
+      openConfirm(
+        'Reiniciar parte del día',
+        `Se borrarán las novedades registradas para la fecha ${currentDate} y todos quedarán como PRESENTES (SÍ).`,
+        () => {
+          dayState = createEmptyDayState();
+          saveDayState();
+          renderAll();
+          showToast(`Parte reiniciado para ${currentDate}`);
+        }
+      );
+    };
+
+    // Genera el texto oficial para WhatsApp
+    function buildWhatsAppText() {
+      const s = computeStats();
+      const lines = [];
+      lines.push(`*PARTE SESIN - GRUCA - EMAVI*`);
+      lines.push(`📅 *Fecha:* ${currentDate}`);
+      lines.push(`━━━━━━━━━━━━━━━━━━━━`);
+      lines.push(`📊 *RESUMEN GENERAL*`);
+      lines.push(`• Total efectivo: ${s.total}`);
+      lines.push(`• Presentes (Sí): ${s.si}`);
+      lines.push(`• Novedades (No): ${s.no}`);
+      lines.push(``);
+      lines.push(`👮 *SUBOFICIALES:* ${s.subSi} Sí / ${s.subNo} No (Total 22)`);
+      const subNovedades = SUBOFICIALES_DATA.filter(p => dayState.suboficiales[p.id].status === 'NO');
+      if (subNovedades.length > 0) {
+        subNovedades.forEach(p => {
+          const r = dayState.suboficiales[p.id];
+          const extra = [r.obs, r.tipoFecha].filter(Boolean).join(' | ');
+          lines.push(`  - ${p.name}: *${r.category || 'Novedad'}*${extra ? ` (${extra})` : ''}`);
+        });
+      } else {
+        lines.push(`  - Sin novedades.`);
+      }
+
+      lines.push(``);
+      lines.push(`🧑‍💼 *PERSONAL CIVIL:* ${s.civSi} Sí / ${s.civNo} No (Total 7)`);
+      const civNovedades = CIVILES_DATA.filter(p => dayState.civiles[p.id].status === 'NO');
+      if (civNovedades.length > 0) {
+        civNovedades.forEach(p => {
+          const r = dayState.civiles[p.id];
+          const horario = (r.horaInicial || r.horaFinal) ? `${r.horaInicial || ''}-${r.horaFinal || ''}` : '';
+          const comp = r.compensaOtroDia ? `Compensa: ${r.compensaOtroDia}` : '';
+          const extra = [r.obs, horario, comp].filter(Boolean).join(' | ');
+          lines.push(`  - ${p.name}: *${r.category || 'Novedad'}*${extra ? ` (${extra})` : ''}`);
+        });
+      } else {
+        lines.push(`  - Sin novedades.`);
+      }
+
+      lines.push(`━━━━━━━━━━━━━━━━━━━━`);
+      lines.push(`Generado desde App PARTE SESIN`);
+      return lines.join('\n');
+    }
+
+    // Copia usando execCommand para máxima compatibilidad en navegadores e iframes
+    window.copyWhatsAppReport = function() {
+      const text = buildWhatsAppText();
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('Parte copiado para WhatsApp');
+      } catch (e) {
+        showToast('No se pudo copiar automáticamente', '⚠️');
+      }
+    };
+
+    // Exporta CSV compatible con Excel (UTF-8 con BOM y punto y coma)
+    window.exportToCSV = function() {
+      const esc = val => `"${String(val || '').replace(/"/g, '""')}"`;
+      const rows = [];
+      rows.push(['PARTE SESIN - GRUCA - EMAVI', `FECHA: ${currentDate}`].map(esc).join(';'));
+      rows.push('');
+      rows.push('SUBOFICIALES');
+      rows.push(['No.', 'NOMBRE', 'Si', 'No', 'CATEGORIA', 'OBSERVACION', 'TIPO I/O FECHA'].map(esc).join(';'));
+      SUBOFICIALES_DATA.forEach(p => {
+        const r = dayState.suboficiales[p.id];
+        rows.push([
+          p.num,
+          p.name,
+          r.status === 'SI' ? 'X' : '',
+          r.status === 'NO' ? 'X' : '',
+          r.category,
+          r.obs,
+          r.tipoFecha
+        ].map(esc).join(';'));
+      });
+
+      rows.push('');
+      rows.push('PERSONAL CIVIL');
+      rows.push(['No.', 'NOMBRE', 'Si', 'No', 'CATEGORIA', 'OBSERVACION', 'HORA INICIAL', 'HORA FINAL', 'COMPENSA OTRO DIA'].map(esc).join(';'));
+      CIVILES_DATA.forEach(p => {
+        const r = dayState.civiles[p.id];
+        rows.push([
+          p.num,
+          p.name,
+          r.status === 'SI' ? 'X' : '',
+          r.status === 'NO' ? 'X' : '',
+          r.category,
+          r.obs,
+          r.horaInicial,
+          r.horaFinal,
+          r.compensaOtroDia
+        ].map(esc).join(';'));
+      });
+
+      // BOM UTF-8 (\uFEFF) para que Excel reconozca tildes y ñ
+      const csvContent = '\uFEFF' + rows.join('\r\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `PARTE_SESIN_${currentDate}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Exportado PARTE_SESIN_${currentDate}.csv`);
+    };
+
+    // Cambio de pestañas
+    function switchTab(tab) {
+      currentTab = tab;
+      ['suboficiales', 'civiles', 'resumen', 'ayuda'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+      });
+
+      // Mostrar barra de búsqueda solo en listas de personal
+      document.getElementById('controls-bar').classList.toggle('hidden', tab === 'resumen' || tab === 'ayuda');
+
+      // Estilo de botones superiores
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = active
+          ? 'tab-btn shrink-0 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition shadow-sm bg-fac-dark text-white'
+          : 'tab-btn shrink-0 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition bg-white text-slate-600 border border-slate-200 hover:bg-slate-50';
+      });
+
+      // Estilo de barra inferior móvil
+      document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = active
+          ? 'mobile-nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-fac-dark font-bold bg-sky-50'
+          : 'mobile-nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-slate-500 font-medium';
+      });
+
+      if (tab === 'resumen') renderResumen();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // =========================================================================
+    // 6. INICIALIZACIÓN DE EVENTOS
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      dayState = loadDayState(currentDate);
+      renderAll();
+
+      // Selector de fecha
+      const dateInput = document.getElementById('date-selector');
+      dateInput.value = currentDate;
+      dateInput.addEventListener('change', (e) => {
+        if (!e.target.value) return;
+        currentDate = e.target.value;
+        dayState = loadDayState(currentDate);
+        renderAll();
+        showToast(`Fecha cargada: ${currentDate}`, '📅');
+      });
+
+      // Pestañas
+      document.querySelectorAll('.tab-btn, .mobile-nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // Buscador
+      document.getElementById('search-input').addEventListener('input', (e) => {
+        searchQuery = e.target.value;
+        renderSuboficiales();
+        renderCiviles();
+      });
+
+      // Filtros
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentFilter = btn.dataset.filter;
+          document.querySelectorAll('.filter-btn').forEach(b => {
+            const active = b.dataset.filter === currentFilter;
+            b.className = active
+              ? 'filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-fac-dark shadow-xs transition'
+              : 'filter-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 transition';
+          });
+          renderSuboficiales();
+          renderCiviles();
+        });
+      });
+
+      // Modal confirmación
+      document.getElementById('confirm-cancel').addEventListener('click', closeConfirm);
+      document.getElementById('confirm-ok').addEventListener('click', () => {
+        if (confirmCallback) confirmCallback();
+        closeConfirm();
+      });
+    });
+  </script>
+</body>
+</html>
